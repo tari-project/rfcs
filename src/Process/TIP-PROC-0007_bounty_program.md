@@ -27,7 +27,7 @@ Code [Core Contributors] may, at their discretion, award retro bounties for comm
 
 ### Special Contribution Bounties
 
-Special Contribution Bounties are bounties that are general-purpose and for work that is not code-specific. They may be applied retroactively or prescriptively as decided by those charged with their awarding.
+Special Contribution Bounties are bounties that are general-purpose and for work that is not code-specific. They use the same sizing structure as the build bounties. They may be applied retroactively or prescriptively as decided by those charged with their awarding.
 
 ### Security Bounties
 
@@ -53,7 +53,9 @@ The following sections detail how budgeting is to be handled for bounties.
 
 ### Repository Allocations
 
-The council will approve and publish a budget with a list of repositories and a budget of XTM for each to use for Bug and Feature and/or Retro bounties. The amount will be one pool that can be subdivided between the types and sizes as needed. The budget will cover a specified time period, such as a year or quarter. Any repositories not included in the budget shall be assumed to have no budget for these bounty types during that period.
+The council will approve and publish a budget with a list of repositories and a budget of XTM for each to use for Bug and Feature and/or Retro bounties. The amount will be one pool that can be subdivided between the types and sizes as needed. The budget will cover a specified time period, such as a year or quarter. Any unspent allocations will be returned to the community fund by the period end. Any repositories not included in the budget shall be assumed to have no budget for these bounty types during that period.
+
+A labeled bounty reserves its size against the allocation and is honored even if the period ends. Labels may not be set when the budget allocation has been consumed.
 
 The Code Core Contributor who is chiefly responsible for a repository's maintenance is responsible for the bounty budget on that repository, including which issues are labeled as bounties and which contributions are awarded for a retro bounty.
 
@@ -67,13 +69,15 @@ Unlike other bounty types, Security Bounties do not have a specific budget cap, 
 
 The council will budget a forecasted security budget for bounties over a period. Contributors in charge of managing bounty payouts will monitor payouts for security vulnerabilities and report, at an interval the council requests, on the payouts made versus the budget allocated.
 
-A report shall be published (or an automated feed established) which shows what payouts have been made, and linked to the advisory they are tied to, for public review. Note that advisories may not yet be visible if not published, but links to them can still be created in the meantime so they can be seen when the advisory is published.
-
 The council may, at its discretion, suspend the security bounty program for a repository or the project generally to verify the integrity of the program or adjust its parameters. This to be performed as a last resort. Other tools in the council's toolchest should be used to address issues if possible, such as suspending a Core Contributor suspected of foul play, or blocklisting a contributor who has run afoul of the rules from payouts. Suspension of the program must be [announced publicly][Forums].
+
+### Reporting
+
+A report shall be published (or an automated feed established) which shows what payouts have been made, which Pull Requests they were for (if applicable) and linked to the advisory they are tied to (if applicable), for public review. Note that advisories may not yet be visible if not published, but links to them can still be created in the meantime so they can be seen when the advisory is published.
 
 ## Restrictions
 
-Core Contributors and council members are ineligible for bounties, except in cases where the council has made a majority vote to allow this. Exception reasoning must be published in a conspicuous and public place.
+Core Contributors and council members are ineligible for bounties, except in cases where the council has made a majority vote to allow this. Exception reasoning must be published in a conspicuous and public place. Eligibility is based on status on the date the work was merged, with a two-week grace period for new inductions.
 
 Core Contributors may not award bounties to employees or contractors of their sponsoring organization, their friends, or their relatives. In these cases, they must recuse themselves from the process, and allow another Core Contributor to adjudicate the bounty.
 
@@ -101,18 +105,19 @@ This policy applies to:
 
 This policy does not apply to:
 
-- Archived repositories
-- End-user documentation and educational or "help" materials (e.g., [The Tari Ootle Playground](https://ootle.tari.com/))
-- Example or test code
+- Archived repositories.
+- End-user documentation and educational or "help" materials (e.g., [The Tari Ootle Playground](https://ootle.tari.com/)).
+- Example or test code.
 - Proof-of-concept or demonstration applications.
 - Code clearly marked as "NOT READY FOR PRODUCTION", "HEAVILY UNDER DEVELOPMENT", or similar wording. An exception is code that is marked as such, but is demonstrably used in production applications covered by the scope anyway.
-- Support, marketing, and social media channels (e.g., Telegram or Discord)
-- Social engineering of Tari users, Tari Council members, or Core Contributors
-- Services, applications, and mix networks run by volunteers (e.g., Tor hidden services)
-- Attacks which require more than 50% of network hash rate (or equivalent luck for enough blocks to execute)
+- Support, marketing, and social media channels (e.g., Telegram or Discord).
+- Social engineering of Tari users, Tari Council members, or Core Contributors.
+- Services, applications, and mix networks run by volunteers (e.g., Tor hidden services).
+- Attacks which require more than 50% of network hash rate (or equivalent luck for enough blocks to execute).
 - Attacks which require ≥ f+1 colluding validators, or a compromised committee.
 - Attacks which are only practical in a testnet/staging environment.
 - Assets, equipment, and systems not controlled by the Tari Council, the Tari Foundation, or Core Contributors as part of their duties
+- Anything covered under documented security design assumptions. Check the repository's documentation for this information.
 - [Commonplace Reports](#commonplace-reports) as described in this policy.
 
 Vulnerabilities discovered or suspected in systems not controlled by the Tari Council or Tari Foundation should be reported to the appropriate owner, vendor, or applicable authority. We emphasize that researchers should not engage in Denial of Service, active exploits against networks, or any physical or electronic attempts against property and/or data centers.
@@ -122,6 +127,8 @@ Vulnerabilities discovered or suspected in systems not controlled by the Tari Co
 Please report any **non-sensitive** issue **unrelated to security** as a Github issue in the relevant repository.
 
 Security issues must be disclosed as a Private Security Advisory on GitHub. Medium or higher reports must provide a proof of concept for the exploit.
+
+For repositories which do not have Private Security Advisories enabled, file the Private Security Advisory on the `tari-project/tari` repository and specify in the description which repository your report affects.
 
 Please follow the [requirements](#submission-requirements) below when making your submission.
 
@@ -179,15 +186,16 @@ If at any time you have concerns or are uncertain whether your security research
 
 #### Token-based bounties
 
-The [current Bounty sizes and values][Bounty Size Publication] are detailed, with history of changes, on the Tari project wiki.
+The [current Bounty sizes and values][Bounty Size Publication] are detailed, with [history of changes][Bounty Size History], on the Tari project wiki.
 
 ##### Notes and conditions for token bounty rewards:
 
 - XTM earned through the bounty program will be unencumbered and can be spent or traded immediately after payment.
 - Reporters are required to onboard through our bounty portal, which will collect compliance information per our legal requirements.
+- Persons who are blocked by US Sanctions will be disqualified, such as persons residing in North Korea, or persons named by the Office of Foreign Assets Control.
 - Researchers will have to provide a valid XTM wallet address in order to receive their XTM. The Tari Council and Tari Foundation will not custody any tokens on behalf of researchers.
 
-Our rewards are based on severity per CVSS (the Common Vulnerability Scoring System) as determined by the Core Contributor in charge of maintenance or operation of the vulnerable system in question. Please note these are general guidelines, and reward decisions are up to the discretion of the Core Contributor and the Tari Council.
+Our rewards are based on severity per CVSS (the Common Vulnerability Scoring System) version 3.1 as determined by the Core Contributor in charge of maintenance or operation of the vulnerable system in question. Please note these are general guidelines, and the CVSS scoring system does not perfectly fit blockchain projects. Vulnerability severity and related reward decisions are up to the discretion of the Core Contributor and the Tari Council.
 
 As an example of severity categorization, the following rubric is used for categorizing severity on the Ootle:
 
@@ -196,7 +204,7 @@ As an example of severity categorization, the following rubric is used for categ
 | Critical | Loss of funds, a break in consensus safety, or remote code execution on a validator | Minting or stealing resources from a vault or account; committing conflicting states or double-spending a substate; escaping the WASM sandbox to the host; forging or replaying an L1 burn claim; one unprivileged transaction permanently halting the network |
 | High | Network liveness loss or remote node compromise that recovers, or theft that needs one victim action | Halting a committee, then recovering after restart; crashing any validator remotely with one message or transaction; corrupting a node's state so it needs a resync; draining a wallet through the wallet daemon's API or the web extension |
 | Medium | Disproportionate resource abuse, or a limited break of a security property | Executing work without paying fees through cost-metering errors; a DoS needing far less work from the attacker than from the network; a minority of validators stalling progress beyond protocol bounds; crashing an indexer remotely; a malicious indexer tricking a wallet into signing something other than shown |
-| Low | Minor impact, or needs unlikely preconditions | Leaking non-key private data; crashes that need local access; spec deviations with no direct exploit; defence-in-depth gaps with a credible attack path |
+| Low | Minor impact, or needs unlikely preconditions | Leaking non-key private data; crashes that need local access; spec deviations with no direct exploit; |
 
 Please allow up to two weeks from the time the report was validated and completing your bounty portal onboarding to receive your bounty reward payment.
 
@@ -205,8 +213,8 @@ Please allow up to two weeks from the time the report was validated and completi
 Please adhere to the following requirements when making a submission.
 
 1. **Report format:** For any report to be considered, you must provide clear instructions on how to reproduce the issue, as well as how it could be exploited (i.e., attack scenario), and what you think the security impact is. This information helps us assess eligibility and appropriate bounty reward amounts. The following format can be used as a rough outline:
-    - A description of the issue;
-    - A proof-of-concept (PoC) or steps you took to create the issue;
+    - A description of the issue
+    - A proof-of-concept (PoC) or steps you took to create the issue
     - Screenshots and/or a video demonstration.
 2. Whenever possible, please include:
    - Affected software versions
@@ -260,6 +268,7 @@ Thank you for helping keep Tari and our users safe!
 
 [Administration]: https://wiki.tari.com/processes:bounties
 [Bounty Size Publication]: https://wiki.tari.com/processes:bounty_sizes
+[Bounty Size History]: https://wiki.tari.com/processes:bounty_sizes?do=revisions
 [Core Contributors]: ./TIP-PROC-0006_core_contributor_program.md
 [Forums]: ../TIP-0003_community_forums.md
 [Tari Project]: https://github.com/tari-project/
