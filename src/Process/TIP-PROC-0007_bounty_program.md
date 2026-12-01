@@ -204,7 +204,7 @@ As an example of severity categorization, the following rubric is used for categ
 | Critical | Loss of funds, a break in consensus safety, or remote code execution on a validator | Minting or stealing resources from a vault or account; committing conflicting states or double-spending a substate; escaping the WASM sandbox to the host; forging or replaying an L1 burn claim; one unprivileged transaction permanently halting the network |
 | High | Network liveness loss or remote node compromise that recovers, or theft that needs one victim action | Halting a committee, then recovering after restart; crashing any validator remotely with one message or transaction; corrupting a node's state so it needs a resync; draining a wallet through the wallet daemon's API or the web extension |
 | Medium | Disproportionate resource abuse, or a limited break of a security property | Executing work without paying fees through cost-metering errors; a DoS needing far less work from the attacker than from the network; a minority of validators stalling progress beyond protocol bounds; crashing an indexer remotely; a malicious indexer tricking a wallet into signing something other than shown |
-| Low | Minor impact, or needs unlikely preconditions | Leaking non-key private data; crashes that need local access; spec deviations with no direct exploit; |
+| Low | Minor impact, or needs unlikely preconditions | Leaking non-key private data;  |
 
 Please allow up to two weeks from the time the report was validated and completing your bounty portal onboarding to receive your bounty reward payment.
 
