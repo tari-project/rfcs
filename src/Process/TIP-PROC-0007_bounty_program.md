@@ -77,11 +77,11 @@ A report shall be published (or an automated feed established) which shows what 
 
 ## Restrictions
 
-Core Contributors and council members are ineligible for bounties, except in cases where the council has made a majority vote to allow this. Exception reasoning must be published in a conspicuous and public place. Eligibility is based on status on the date the work was merged, with a two-week grace period for new inductions.
-
-Core Contributors may not award bounties to employees or contractors of their sponsoring organization or their relatives. In these cases, they must recuse themselves from the process, and allow another Core Contributor to adjudicate the bounty.
+Core Contributors may not award bounties to the employees or contractors of their sponsoring organization or their relatives. In these cases, they must recuse themselves from the process, and allow another Core Contributor to adjudicate the bounty.
 
 Bounties of sizes large and above must have a second Core Contributor sign off on the bounty.
+
+Core Contributors who author a bounty may not receive that bounty, and may not award bounties to themselves. Bounties to be awarded to a Core Contributor must be given sign-off by two other Core Contributors.
 
 Contributors may be blocklisted for violating the letter or the spirit of these rules.
 
