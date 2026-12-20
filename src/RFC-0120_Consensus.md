@@ -3,7 +3,7 @@
 | TIP             | [I-TIP-RFC-MT-0120](#I-TIP-RFC-MT-0120-consensus)               |
 |-----------------|---------------------------------------------------------------------------|
 | Title           | Base Layer Consensus                                                      |
-| Last Modified   | 2026-07-16                                                                |
+| Last Modified   | 2026-12-20                                                                |
 | Authors         | Tari Labs                                                                 |
 | Status          | Implemented                                                               |
 | Type            | RFC                                                                       |
@@ -330,9 +330,20 @@ It is important to note that the proof-of-work algorithms are calculated _indepe
 ### FTL
 [FTL]: #ftl "Future Time Limit"
 
-The Future Time Limit (FTL) defines how far into the future a timestamp is accepted as valid. Any block with a timestamp beyond the FTL is rejected until the current time catches up.
+The Future Time Limit (FTL) defines how far into the future a block timestamp is accepted as valid relative to a verifying node's current UTC clock. Any block with a timestamp beyond the FTL is rejected until wall-clock time catches up.
 
-The FTL is hardcoded per consensus version. On mainnet it is 540 seconds. The design formula is (T_chain*N)/20, where T_chain is the overall chain target block time (the ideal time between any two consecutive blocks, which equals the per-algorithm target time divided by the number of active PoW algorithms), and N is the difficulty block window (90). For mainnet, T_chain = 120s (e.g. 240s/2 algos or 480s/4 algos), so FTL = 120*90/20 = 540. Note that T_chain is distinct from the per-algorithm target time T used in the difficulty calculation table.
+The FTL is configured per consensus version (540 seconds, or 9 minutes, on mainnet) according to the LWMA timestamp-manipulation bound ([Zawy, _LWMA Difficulty Algorithm_](https://github.com/zawy12/difficulty-algorithms/issues/3)):
+
+$$
+\mathrm{FTL} = \frac{3 \times T_{\text{chain}} \times N}{60} = \frac{T_{\text{chain}} \times N}{20}
+$$
+
+where:
+
+* \\( T_{\text{chain}} \\) is the overall chain **target block interval** — the expected average time in seconds between any two consecutive blocks across all active PoW algorithms (equal to the per-algorithm target time divided by the number of active PoW algorithms when weighted equally; note that \\( T_{\text{chain}} \\) is distinct from the per-algorithm target time \\( T \\) in the difficulty calculation table above).
+* \\( N \\) is the difficulty adjustment block window (90 blocks on mainnet).
+
+In an \\( N \\)-block LWMA window, a miner who pushes timestamps up to \\( +\mathrm{FTL} \\) into the future at the end of a window can inflate the linearly weighted solve-time sum \\( \sum_{i=1}^{N} \solvetime \cdot i \\) and temporarily depress target difficulty. Scaling \\( \mathrm{FTL} \\) as \\( (T_{\text{chain}} \times N) / 20 \\) bounds this worst-case transient LWMA difficulty manipulation to a few percent across the window while leaving a 4.5-block margin (\\( 120 \times 90 / 20 = 540\text{ s} \\) on mainnet) to accommodate ordinary node clock skew and propagation jitter without rejecting honest blocks.
 
 ### MTP
 [MTP]: #mtp "Median Time Passed"
@@ -370,6 +381,7 @@ The block MUST be transmitted in canonical ordering. The advantage of this appro
 | 13 Mar 2023 | Add mention of coinbase extra        | SWvHeerden|
 | 05 Jun 2023 | Add coinbase excess rule       | SWvHeerden|
 | 01 Aug 2023 | Add Randomx rule, fix Sha and Monero names       | SWvHeerden|
+| 20 Dec 2026 | Clarify FTL target block interval definition and LWMA bound reference | aswadi |
 
 
 
