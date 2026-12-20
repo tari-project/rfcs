@@ -3,7 +3,7 @@
 | TIP             | [I-TIP-RFC-MT-0204](#I-TIP-RFC-MT-0204-tari-script-examples)|
 |-----------------|---------------------------------------------------------------------------|
 | Title           | TariScript Examples                                                       |
-| Last Modified   | 2026-07-16                                                                |
+| Last Modified   | 2026-12-20                                                                |
 | Authors         | Tari Labs                                                                 |
 | Status          | Implemented                                                               |
 | Type            | RFC                                                                       |
@@ -166,38 +166,40 @@ Once again, transaction fees are ignored to simplify the illustration.
 
 Alice owns \\( C_a \\) and provides the required script to spend the UTXO as was described in the previous cases.
 
-Alice needs a public key from Bob, \\( K_{Sb} \\) to complete the one-sided transaction. This key can be obtained
-out-of-band, and might typically be Bob's wallet public key on the Tari network.
+Alice needs Bob's public address keys to complete the one-sided transaction. In Tari, Bob's [TariAddress](RFC-0155_TariAddress.md)
+publishes both his public view key \\( K_{Vb} = k_{Vb} \cdot G \\) and his public spend key \\( K_{Sb} = k_{Sb} \cdot G \\),
+obtained out-of-band. (In this basic example the output script locks directly to \\( K_{Sb} \\); for one-time stealth script keys
+derived from \\( K_{Sb} \\), see [RFC-0203: Stealth Addresses](RFC-0203_StealthAddresses.md).)
 
-Bob requires the value \\( v_b \\) and blinding factor \\( k_b \\) to claim his payment, but he needs to be able to 
-claim it without asking Alice for them.
+Bob requires the value \\( v_b \\) and commitment mask (blinding factor) \\( k_b \\) to claim his payment, and must be able to
+recover both without interactive communication with Alice.
 
-This information can be obtained by using Diffie-Hellman and Bulletproof rewinding. If the blinding factor \\( k\_b \\) 
-was calculated with Diffie-Hellman using the sender offset keypair, (\\( k\_{Ob} \\),\\( K\_{Ob} \\)) as the sender 
-keypair and the script keypair, \\( (k\_{Sb} \\),\\( K\_{Sb}) \\) as the receiver keypair, the blinding factor 
-\\( k\_b \\) can be securely calculated without communication.
+Earlier designs used deprecated [RFC-0180](RFCD-0180_BulletproofRewinding.md) Bulletproof range proof rewinding to recover the mask
+and embedded value. Tari has superseded Bulletproofs with [Bulletproofs+ range proving](RFC-0181_BulletproofsPlus.md), which does
+not support embedding arbitrary data (such as the commitment value) inside the range proof, and communicates the output opening via
+a separate authenticated `encrypted_data` field on the transaction output.
 
-Alice uses Bob's public key to create a shared secret, \\( k\_b \\) for the output commitment, \\( C\_b \\), using
-Diffie-Hellman key exchange.
-
-Alice calculates \\( k_b \\) as
+Alice generates a fresh sender offset keypair \\( (k_{Ob}, K_{Ob} = k_{Ob} \cdot G) \\) and computes a Diffie-Hellman shared secret
+point \\( S \\) with Bob's public view key:
 
 $$
 \begin{aligned}
-k_b = k_{Ob} * K_{Sb}
+S = k_{Ob} \cdot K_{Vb}
 \end{aligned}
 \tag{25}
 $$
 
-Next Alice uses Bulletproof rewinding, see [RFC 180](RFCD-0180_BulletproofRewinding.md), to encrypt the value 
-\\( v_b \\) into the the Bulletproof for the commitment \\( C_b \\). For this she uses 
-\\( k_{rewind} =  \hash{k_{b}} \\) as the rewind_key and \\( k_{blinding} =  \hash{\hash{k_{b}}} \\) as the blinding 
-key.
+Using the domain-separated Blake2b-512 key derivation functions defined in [RFC-0203](RFC-0203_StealthAddresses.md), Alice derives:
+
+- the commitment mask \\( k_b = H_{\text{mask}}(S) \\), which she uses to form the output commitment
+  \\( C_b = k_b \cdot G + v_b \cdot H \\) and construct its [Bulletproofs+ range proof](RFC-0181_BulletproofsPlus.md); and
+- the output encryption key \\( k_{Eb} = H_{\text{enc}}(S) \\), which she uses (bound to \\( C_b \\) via a domain-separated AEAD
+  key derivation) to encrypt the value \\( v_b \\), commitment mask \\( k_b \\), and optional payment ID / memo with
+  XChaCha20-Poly1305 into the output's `encrypted_data` field.
 
 Alice knows the script-redeeming private key \\( k_{Sa}\\) for the transaction input.
 
-Alice will create the entire transaction, including generating a new sender offset keypair and calculating the 
-script offset,
+Alice constructs the entire transaction, using her sender offset private key \\( k_{Ob} \\) to calculate the script offset,
 
 $$
 \begin{aligned}
@@ -206,35 +208,35 @@ $$
 \tag{26}
 $$
 
-She also provides a script that locks the output to Bob's public key, `PushPubkey(K_Sb)`.
+She also provides a script that locks the output to Bob's public spend key, `PushPubkey(K_Sb)` (or, in stealth one-sided mode,
+`PushPubkey(K'_Sb)` where \\( K'_{Sb} = H_{\text{script}}(k_b) \cdot G + K_{Sb} \\) as specified in
+[RFC-0203](RFC-0203_StealthAddresses.md)).
 This will only be spendable if the spender can provide a valid signature as input that demonstrates proof
-of knowledge of \\( k_{Sb}\\) as well as the value and blinding factor of the output \\(C_b\\). Although Alice knowns 
-the value and blinding factor of the output \\(C_b\\) only Bob knows \\( k_{Sb}\\).
+of knowledge of \\( k_{Sb}\\) as well as the value and blinding factor of the output \\(C_b\\). Although Alice knows
+the value and blinding factor of the output \\(C_b\\), only Bob knows \\( k_{Sb}\\).
 
-Any base node can now verify that the transaction is complete, verify the signature on the script, and verify the 
-script offset.
+Any base node can now verify that the transaction is complete, verify the range proof, metadata signature, and input script
+signature, and verify the script offset.
 
-For Bob to claim his commitment he will scan the blockchain for a known script because he knowns that the script will 
-be `PushPubkey(K_Sb)`. In this case, the script is analogous to an address in Bitcoin or Monero. Bob's wallet can scan 
-the blockchain looking for scripts that he would know how to resolve.
-
-When Bob's wallet spots a known script, he requires the blinding factor, \\( k_b \\) and the value \\( v_b \\). First he 
-uses Diffie-Hellman to calculate \\( k_b \\). 
-
-Bob calculates \\( k_b \\) as
+To detect and claim the output, Bob's wallet scans blockchain outputs using his private view key \\( k_{Vb} \\) and public spend
+key \\( K_{Sb} \\). For each candidate output carrying sender offset public key \\( K_{Ob} \\), Bob computes the matching
+Diffie-Hellman shared secret:
 
 $$
 \begin{aligned}
- k_b = K_{Ob} * k_{Sb}
+S = k_{Vb} \cdot K_{Ob}
 \end{aligned}
 \tag{27}
 $$
 
-Next Bob's wallet calculates \\( k_{rewind} \\), using \\( k_{rewind} = \hash{k_{b}}\\) and 
-(\\( k_{blinding} = \hash{\hash{k_{b}}} \\), using those to rewind the Bulletproof to get the value \\( v_b \\). 
+Bob's wallet then derives \\( k_{Eb} = H_{\text{enc}}(S) \\) and attempts to decrypt the output's `encrypted_data` field. If
+authenticated decryption succeeds, it yields \\( (v_b, k_b, \text{memo}) \\), and Bob's wallet verifies that
+\\( C_b = k_b \cdot G + v_b \cdot H \\) (with \\( k_b = H_{\text{mask}}(S) \\)) and that the output script matches his expected
+spend key (`PushPubkey(K_Sb)`, or `PushPubkey(K'_Sb)` for stealth outputs). Note that scanning and value/mask recovery require only
+\\( (k_{Vb}, K_{Sb}) \\), so a view-only wallet can detect and value incoming one-sided outputs without holding \\( k_{Sb} \\).
 
-Because Bob's wallet already knowns the script private key \\( k_{Sb} \\), he now knows all the values required to 
-spend the commitment \\( C_b \\)
+Because Bob's full wallet also holds the private spend key \\( k_{Sb} \\), he now knows all the values required to
+spend the commitment \\( C_b \\).
 
 For Bob's part, when he discovers one-sided payments to himself, he should spend them to new outputs using a traditional
 transaction to thwart any potential horizon attacks in the future.
@@ -251,14 +253,15 @@ To summarise, the information required for one-sided transactions are as follows
 | sender offset public key | \\( K_{Oa} \\)                        | Not used in this transaction.                                                                  |
 
 
-| Transaction output       | Symbols                               | Knowledge                                                           |
-|--------------------------|---------------------------------------|---------------------------------------------------------------------|
-| commitment               | \\( C_b = k_b \cdot G + v \cdot H \\) | Alice and Bob know the blinding factor and value.                   |
-| features                 | \\( F_b \\)                           | Public                                                              |
-| script                   | \\( \script_b \\)                     | Script is public; only Bob knows the correct script input.          |
-| range proof              |                                       | Alice and Bob know opening parameters.                              |
-| sender offset public key | \\( K_{Ob} \\)                        | Alice knows \\( k_{Ob} \\).                                         |
-| metadata signature       | \\( s\_{Mb} \\)                       | Alice knows \\( k_{Ob} \\), \\( (k_{b},\\, v) \\) and the metadata. |
+| Transaction output       | Symbols                               | Knowledge                                                                                       |
+|--------------------------|---------------------------------------|-------------------------------------------------------------------------------------------------|
+| commitment               | \\( C_b = k_b \cdot G + v_b \cdot H \\) | Alice and Bob (or any holder of \\( k_{Vb} \\)) know the blinding factor and value.           |
+| features                 | \\( F_b \\)                           | Public                                                                                          |
+| script                   | \\( \script_b \\)                     | Script is public; only Bob knows the private spend key \\( k_{Sb} \\) required to satisfy it.   |
+| range proof              |                                       | Bulletproofs+ range proof ([RFC-0181](RFC-0181_BulletproofsPlus.md)); Alice and Bob know \\( (v_b, k_b) \\). |
+| encrypted data           |                                       | XChaCha20-Poly1305 ciphertext under \\( k_{Eb} = H_{\text{enc}}(S) \\) carrying \\( (v_b, k_b, \text{memo}) \\). |
+| sender offset public key | \\( K_{Ob} \\)                        | Public; Alice knows \\( k_{Ob} \\).                                                             |
+| metadata signature       | \\( s\_{Mb} \\)                       | Alice knows \\( k_{Ob} \\), \\( (k_{b},\\, v_b) \\) and the metadata.                           |
 
 
 ### HTLC-like script
@@ -563,6 +566,7 @@ $$
 | Date        | Change               | Author                        |
 |:------------|:---------------------|:------------------------------|
 | 11 Nov 2022 | Move out of RFC 0201 | stringhandler |
+| 20 Dec 2026 | Update one-sided payment to Bulletproofs+ and EncryptedData | aswadi |
 
 
 [TariScript]: Glossary.md#tariscript

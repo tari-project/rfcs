@@ -3,7 +3,7 @@
 | TIP             | [I-TIP-RFC-MT-0153](#I-TIP-RFC-MT-0153-staged-wallet-security)|
 |-----------------|---------------------------------------------------------------------------|
 | Title           | Staged Wallet Security                                                    |
-| Last Modified   | 2026-07-16                                                                |
+| Last Modified   | 2026-12-20                                                                |
 | Authors         | Tari Labs                                                                 |
 | Status          | Implemented                                                               |
 | Type            | RFC                                                                       |
@@ -146,14 +146,20 @@ access to this data -- by stealing the user's cloud credentials -- _could_ steal
 Therefore, the threshold for moving from this stage to Stage 2, `STAGE_TWO_THRESHOLD_BALANCE` is relatively low;
 somewhere in the region of \\$10 to \\$50.
 
-The seed phrase MUST NOT be stored on the cloud in Stage 1b. Doing so would result in all _future_ funds of the user being
-lost if the backup were ever compromised. Since the backup is unencrypted in Stage 1b, we store the minimum amount of data
-needed to recover the funds and limit the potential loss of funds in case of a breach to just that found in the commitments in the
-backup, which should not be more than \\$50.
+The seed phrase — as well as the wallet's master view and spend secret keys underlying its [TariAddress](RFC-0155_TariAddress.md)
+(and corresponding [Emoji ID](RFCD-0152_EmojiId.md)) — MUST NOT be stored on the cloud in Stage 1b. Storing either the seed phrase
+or the address secret keys in an unencrypted backup would expose all _future_ funds sent to that wallet address (and allow an
+attacker to monitor or impersonate the wallet's Emoji ID / Tari address) if the cloud account were ever compromised. Since the
+backup is unencrypted in Stage 1b, we explicitly omit wallet-identity keys and store only the minimum per-output data needed to
+spend existing UTXOs, capping any breach to the commitments present in the backup (at most `STAGE_TWO_THRESHOLD_BALANCE`, roughly
+\\$10 to \\$50).
 
-Therefore, stage 1b backups are really just exporting and importing of UTXO data. The consequence of this is 
-that restoring from a 1b backup does not restore the emoji id. On the other hand, you can easily import into any 
-other wallet (e.g. into another wallet on another device owned by the same user).
+Consequently, Stage 1b recovery is not a full wallet restore _per se_; it is an export and import of UTXO commitments and their
+per-output spending keys into a newly initialised wallet (with a fresh seed phrase and a **new** Tari address / Emoji ID). Users
+recovering solely from a Stage 1b backup will therefore receive a new Emoji ID / Tari address and MUST NOT continue receiving funds
+at the old address unless they also retained their Stage 1a seed phrase (or upgraded to an encrypted Stage 2 full wallet backup).
+Conversely, this UTXO-import model makes it straightforward to sweep or import a Stage 1b backup into any existing wallet on
+another device owned by the user.
 
 Backups MUST be authorised by the user when the first cloud backup is made and SHOULD be automatically updated after each
 transaction is confirmed.
@@ -267,3 +273,4 @@ To avoid spamming the user, do not fire this prompt more than once every three d
 | 2022-11-10 | Initial stable       | Adrian Truszczyński |
 | 2022-12-12 | Update user messages | CjS77               |
 | 2022-12-20 | Fix typo             | CjS77               |
+| 2026-12-20 | Clarify Stage 1b wallet identity key omission and UTXO import semantics | aswadi |
