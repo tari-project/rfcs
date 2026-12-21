@@ -439,6 +439,10 @@ li .section li .section {
 .chapter-link-wrapper > span:first-child {
     flex: 1;
 }
+.chapter-link-wrapper > span.chapter-fold-label {
+    cursor: pointer;
+    user-select: none;
+}
 
 /* Theme Menu Popup */
 

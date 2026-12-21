@@ -364,12 +364,6 @@ function playpen_text(playpen) {
             firstContact = null;
         }
     }, { passive: true });
-
-    // Scroll sidebar to current active section
-    var activeSection = sidebar.querySelector(".active");
-    if (activeSection) {
-        sidebar.scrollTop = activeSection.offsetTop;
-    }
 })();
 
 (function chapterNavigation() {
@@ -465,70 +459,282 @@ function playpen_text(playpen) {
     }, { passive: true });
 })();
 
-// Sidebar chapter folding.
-// mdBook 0.5.x renders the fold chevrons (.chapter-fold-toggle) and the
-// expanded/collapsed classes via the legacy {{#toc}} helper, but the click
-// behaviour and active-page detection normally live in the built-in toc.js
-// web component, which this custom theme does not use. Wire them up here.
-(function sidebarChapterFold() {
+// mdbook has a nasty bug that breaks relative links and there's not a way around it yet.
+// To watch: https://github.com/rust-lang/mdBook/pull/3139
+// Run before sidebarChapterFold so nested pages resolve root-relative pathnames accurately.
+(function sidebarAbsoluteLinks() {
     var sidebar = document.getElementById("sidebar");
     if (!sidebar) {
         return;
     }
-
-    // Toggle a chapter open/closed when its chevron is clicked.
-    Array.prototype.forEach.call(
-        sidebar.querySelectorAll(".chapter-fold-toggle"),
-        function (toggle) {
-            toggle.addEventListener("click", function (e) {
-                e.preventDefault();
-                var item = toggle.closest("li.chapter-item");
-                if (item) {
-                    item.classList.toggle("expanded");
-                }
-            });
-        }
-    );
-
-    // Highlight the current page and expand all of its ancestors so it stays
-    // visible even when the tree is collapsed by default.
     Array.prototype.forEach.call(
         sidebar.querySelectorAll("a[href]"),
         function (link) {
-            if (link.classList.contains("chapter-fold-toggle")) {
+            var rawValue = link.getAttribute("href");
+            if (!rawValue) {
                 return;
             }
-            if (link.pathname !== window.location.pathname) {
-                return;
-            }
-            link.classList.add("active");
-            var item = link.closest("li.chapter-item");
-            while (item) {
-                item.classList.add("expanded");
-                var parentList = item.parentElement;
-                item = parentList ? parentList.closest("li.chapter-item") : null;
-            }
-        }
-    );
-})();
-
-// mdbook has a nasty bug that breaks relative links and there's not a way around it yet.
-// To watch: https://github.com/rust-lang/mdBook/pull/3139
-(function sidebarAbsoluteLinks() {
-    const sidebar = document.getElementById("sidebar");
-    Array.prototype.forEach.call(
-        sidebar.querySelectorAll("a[href]"),
-        function (link) {
-            const rawValue = link.getAttribute("href");
-            const needsPrefix = (
+            var needsPrefix = (
                 link.href.startsWith(window.location.origin)
                 && !rawValue.startsWith(window.location.origin)
                 && !rawValue.startsWith("/")
                 && !rawValue.startsWith("#")
             );
             if (needsPrefix) {
-               link.setAttribute("href", "/" + rawValue);
+                link.setAttribute("href", "/" + rawValue);
             }
         }
     );
+})();
+
+// Sidebar chapter folding & state persistence.
+// mdBook 0.5.x renders the fold chevrons (.chapter-fold-toggle) and the
+// expanded/collapsed classes via the legacy {{#toc}} helper, but the click
+// behaviour and active-page detection normally live in the built-in toc.js
+// web component, which this custom theme does not use. Wire them up here and
+// persist expanded chapters + scroll offset across page navigations (#200).
+(function sidebarChapterFold() {
+    var sidebar = document.getElementById("sidebar");
+    if (!sidebar) {
+        return;
+    }
+
+    var EXPANDED_STORAGE_KEY = "mdbook-sidebar-expanded";
+    var SCROLL_STORAGE_KEY = "mdbook-sidebar-scroll";
+
+    function normalizePathname(pathname) {
+        if (!pathname) {
+            return "/";
+        }
+        var normalized = pathname;
+        try {
+            normalized = decodeURIComponent(normalized);
+        } catch (e) { }
+        normalized = normalized.replace(/\/index\.html$/i, "/");
+        if (normalized.length > 1) {
+            normalized = normalized.replace(/\/+$/, "");
+        }
+        return normalized;
+    }
+
+    function getDirectWrapper(item) {
+        var child = item.firstElementChild;
+        while (child) {
+            if (child.classList && child.classList.contains("chapter-link-wrapper")) {
+                return child;
+            }
+            child = child.nextElementSibling;
+        }
+        return null;
+    }
+
+    function getDirectFoldToggle(item) {
+        var wrapper = getDirectWrapper(item);
+        if (!wrapper) {
+            return null;
+        }
+        var child = wrapper.firstElementChild;
+        while (child) {
+            if (child.classList && child.classList.contains("chapter-fold-toggle")) {
+                return child;
+            }
+            child = child.nextElementSibling;
+        }
+        return null;
+    }
+
+    function isFoldableItem(item) {
+        return Boolean(getDirectFoldToggle(item));
+    }
+
+    function getItemSegmentKey(item) {
+        var wrapper = getDirectWrapper(item);
+        if (!wrapper) {
+            return "";
+        }
+        var child = wrapper.firstElementChild;
+        while (child) {
+            if (child.tagName === "A" && !child.classList.contains("chapter-fold-toggle") && child.hasAttribute("href")) {
+                return normalizePathname(child.pathname);
+            }
+            child = child.nextElementSibling;
+        }
+        var labelSpan = wrapper.firstElementChild;
+        if (labelSpan && !labelSpan.classList.contains("chapter-fold-toggle")) {
+            return (labelSpan.textContent || "").replace(/\s+/g, " ").trim();
+        }
+        return "";
+    }
+
+    function getChapterKey(item) {
+        var segments = [];
+        var current = item;
+        while (current) {
+            var segment = getItemSegmentKey(current);
+            if (segment) {
+                segments.unshift(segment);
+            }
+            var parentList = current.parentElement;
+            current = parentList ? parentList.closest("li.chapter-item") : null;
+        }
+        return segments.join(" > ");
+    }
+
+    function loadExpandedKeys() {
+        try {
+            var raw = localStorage.getItem(EXPANDED_STORAGE_KEY);
+            if (!raw) {
+                return {};
+            }
+            var parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) {
+                return {};
+            }
+            var map = {};
+            for (var i = 0; i < parsed.length; i++) {
+                if (typeof parsed[i] === "string" && parsed[i]) {
+                    map[parsed[i]] = true;
+                }
+            }
+            return map;
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function syncFoldAria(item) {
+        var toggle = getDirectFoldToggle(item);
+        if (toggle) {
+            toggle.setAttribute("aria-expanded", item.classList.contains("expanded") ? "true" : "false");
+        }
+    }
+
+    var foldableItems = Array.prototype.filter.call(
+        sidebar.querySelectorAll("li.chapter-item"),
+        isFoldableItem
+    );
+
+    function saveExpandedKeys() {
+        var keys = [];
+        for (var i = 0; i < foldableItems.length; i++) {
+            var item = foldableItems[i];
+            if (item.classList.contains("expanded")) {
+                var key = getChapterKey(item);
+                if (key) {
+                    keys.push(key);
+                }
+            }
+        }
+        try {
+            localStorage.setItem(EXPANDED_STORAGE_KEY, JSON.stringify(keys));
+        } catch (e) { }
+    }
+
+    function toggleItem(item) {
+        if (!item) {
+            return;
+        }
+        item.classList.toggle("expanded");
+        syncFoldAria(item);
+        saveExpandedKeys();
+    }
+
+    // 1. Restore previously expanded chapters from localStorage.
+    var storedExpanded = loadExpandedKeys();
+    foldableItems.forEach(function (item) {
+        var key = getChapterKey(item);
+        if (key && storedExpanded[key]) {
+            item.classList.add("expanded");
+        }
+    });
+
+    // 2. Highlight the current page and expand all of its ancestors so the
+    //    active page always remains visible alongside manually opened sections.
+    var currentPath = normalizePathname(window.location.pathname);
+    var contentLinks = Array.prototype.filter.call(
+        sidebar.querySelectorAll("a[href]"),
+        function (link) {
+            return !link.classList.contains("chapter-fold-toggle");
+        }
+    );
+
+    var activeLink = null;
+    for (var i = 0; i < contentLinks.length; i++) {
+        if (normalizePathname(contentLinks[i].pathname) === currentPath) {
+            activeLink = contentLinks[i];
+            break;
+        }
+    }
+    if (!activeLink && currentPath === "/" && contentLinks.length > 0) {
+        activeLink = contentLinks[0];
+    }
+
+    if (activeLink) {
+        activeLink.classList.add("active");
+        activeLink.setAttribute("aria-current", "page");
+        var ancestor = activeLink.closest("li.chapter-item");
+        while (ancestor) {
+            if (isFoldableItem(ancestor)) {
+                ancestor.classList.add("expanded");
+            }
+            var parentList = ancestor.parentElement;
+            ancestor = parentList ? parentList.closest("li.chapter-item") : null;
+        }
+    }
+
+    foldableItems.forEach(syncFoldAria);
+    saveExpandedKeys();
+
+    // 3. Toggle chapters when clicking their chevron or non-link draft heading.
+    foldableItems.forEach(function (item) {
+        var toggle = getDirectFoldToggle(item);
+        if (toggle) {
+            toggle.addEventListener("click", function (e) {
+                e.preventDefault();
+                toggleItem(item);
+            });
+        }
+
+        var wrapper = getDirectWrapper(item);
+        var firstChild = wrapper ? wrapper.firstElementChild : null;
+        if (firstChild && firstChild.tagName === "SPAN" && !firstChild.classList.contains("chapter-fold-toggle")) {
+            firstChild.classList.add("chapter-fold-label");
+            firstChild.addEventListener("click", function (e) {
+                e.preventDefault();
+                toggleItem(item);
+            });
+        }
+    });
+
+    // 4. Preserve sidebar scroll offset across navigations, scrolling to keep
+    //    the active item in view when it falls outside the visible viewport.
+    var restoredScroll = false;
+    try {
+        var savedScroll = sessionStorage.getItem(SCROLL_STORAGE_KEY);
+        if (savedScroll !== null) {
+            var parsedScroll = parseInt(savedScroll, 10);
+            if (!isNaN(parsedScroll) && parsedScroll >= 0) {
+                sidebar.scrollTop = parsedScroll;
+                restoredScroll = true;
+            }
+        }
+    } catch (e) { }
+
+    if (activeLink && sidebar.clientHeight > 0) {
+        var linkTop = activeLink.offsetTop;
+        var linkBottom = linkTop + activeLink.offsetHeight;
+        var viewTop = sidebar.scrollTop;
+        var viewBottom = viewTop + sidebar.clientHeight;
+        if (!restoredScroll || linkTop < viewTop || linkBottom > viewBottom) {
+            sidebar.scrollTop = Math.max(0, linkTop - Math.floor(sidebar.clientHeight / 3));
+        }
+    } else if (activeLink && !restoredScroll) {
+        sidebar.scrollTop = activeLink.offsetTop;
+    }
+
+    sidebar.addEventListener("scroll", function () {
+        try {
+            sessionStorage.setItem(SCROLL_STORAGE_KEY, String(sidebar.scrollTop));
+        } catch (e) { }
+    }, { passive: true });
 })();
