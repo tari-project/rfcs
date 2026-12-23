@@ -1,13 +1,13 @@
 # I-TIP-PROC-5: Adjust Bridge Limits
 
-| TIP             | [I-TIP-PROC-5](#i-tip-proc-5-adjust-bridge-limits) |
-|-----------------|----------------------------------------------------|
-| Title           | Adjust Bridge Limits                               |
-| Last Modified   | 2026-06-17                                         |
-| Authors         | marimo                                             |
-| Status          | Accepted                                           |
-| Type            | Process                                            |
-| Created         | 2026-06-17                                         |
+| TIP           | [I-TIP-PROC-5](#i-tip-proc-5-adjust-bridge-limits) |
+|---------------|----------------------------------------------------|
+| Title         | Adjust Bridge Limits                               |
+| Last Modified | 2026-06-17                                         |
+| Authors       | marimo                                             |
+| Status        | Implemented                                        |
+| Type          | Process                                            |
+| Created       | 2026-06-17                                         |
 
 ## Overview
 

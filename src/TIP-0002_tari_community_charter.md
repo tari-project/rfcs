@@ -5,7 +5,7 @@
 | Title         | The Tari Community Charter                               |
 | Last Modified | 2026-05-22                                               |
 | Authors       | Possumously <possum@tari.com>                            |
-| Status        | Accepted                                                 |
+| Status        | Implemented                                              |
 | Type          | Process                                                  |
 | Created       | 2026-05-06                                               |
 | References    |                                                          |
