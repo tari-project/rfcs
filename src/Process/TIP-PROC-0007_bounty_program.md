@@ -1,13 +1,13 @@
 # P-TIP-PROC-7: Bounty Program
 
-| TIP           | [P-TIP-PROC-7](#p-tip-proc-7-bounty-program) |
-|---------------|--------------------------------------------------------|
+| TIP           | [I-TIP-PROC-7](#p-tip-proc-7-bounty-program) |
+|---------------|----------------------------------------------|
 | Title         | Bounty Program                               |
-| Last Modified | 2026-11-25                                             |
-| Authors       | Fox Piacenti &lt;fox@vulpinity.com&gt;                 |
-| Status        | Proposed                                               |
-| Type          | Process                                                |
-| Created       | 2026-11-21                                             |
+| Last Modified | 2026-11-25                                   |
+| Authors       | Fox Piacenti &lt;fox@vulpinity.com&gt;       |
+| Status        | Implemented                                  |
+| Type          | Process                                      |
+| Created       | 2026-11-21                                   |
 
 ## Overview
 

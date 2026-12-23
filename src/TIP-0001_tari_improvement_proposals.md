@@ -1,14 +1,14 @@
 # P-TIP-PROC-1: Tari Improvement Proposals
 
-| TIP             | [P-TIP-PROC-1](#p-tip-proc-1-tari-improvement-proposals)                  |
-|-----------------|---------------------------------------------------------------------------|
-| Title           | Tari Improvement Proposals                                                |
-| Last Modified   | 2026-05-17                                                                |
-| Authors         | Fox Piacenti &lt;fox@vulpinity.com&gt;                                    |
-| Status          | Proposed                                                                  |
-| Type            | Process                                                                   |
-| Created         | 2026-05-02                                                                |
-| References      | Based on the Open edX community's [OEP] process. Forum discussion thread. |
+| TIP           | [I-TIP-PROC-1](#p-tip-proc-1-tari-improvement-proposals)                  |
+|---------------|---------------------------------------------------------------------------|
+| Title         | Tari Improvement Proposals                                                |
+| Last Modified | 2026-05-17                                                                |
+| Authors       | Fox Piacenti &lt;fox@vulpinity.com&gt;                                    |
+| Status        | Implemented                                                               |
+| Type          | Process                                                                   |
+| Created       | 2026-05-02                                                                |
+| References    | Based on the Open edX community's [OEP] process. Forum discussion thread. |
 
 ## Overview
 

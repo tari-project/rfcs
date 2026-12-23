@@ -1,11 +1,11 @@
 # P-TIP-PROC-3: Tari Community Forums
 
-| TIP           | [P-TIP-PROC-3](#p-tip-proc-3-tari-community-forums) |
+| TIP           | [I-TIP-PROC-3](#p-tip-proc-3-tari-community-forums) |
 |---------------|-----------------------------------------------------|
 | Title         | Tari Community Forums                               |
 | Last Modified | 2026-05-29                                          |
 | Authors       | Fox Piacenti <fox@vulpinity.com>                    |
-| Status        | Proposed                                            |
+| Status        | Implemented                                         |
 | Type          | Process                                             |
 | Created       | 2026-05-03                                          |
 | References    | [Community Forum Link]                              |
